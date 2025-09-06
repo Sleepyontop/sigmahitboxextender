@@ -1,0 +1,82 @@
+-- Hitbox Extender Script with Toggleable GUI for Bite Action triggered by Left-Click
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+local userInputService = game:GetService("UserInputService")
+
+-- GUI Setup
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 100)
+frame.Position = UDim2.new(0.5, -100, 0.5, -50)
+frame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+frame.Parent = screenGui
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 180, 0, 50)
+toggleButton.Position = UDim2.new(0, 10, 0, 25)
+toggleButton.Text = "Enable Hitbox Extension"
+toggleButton.BackgroundColor3 = Color3.fromRGB(100, 200, 100)
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Parent = frame
+
+-- State for hitbox extender (enabled or disabled)
+local hitboxEnabled = false
+
+-- Function to create and extend the hitbox during the bite action
+local function extendHitboxForBite(scaleFactor, biteDistance, duration)
+    if not hitboxEnabled then return end -- Only extend hitbox if enabled
+
+    -- Create an invisible hitbox part if it doesn't exist
+    local hitboxPart = character:FindFirstChild("ExtendedHitbox")
+    if not hitboxPart then
+        hitboxPart = Instance.new("Part")
+        hitboxPart.Name = "ExtendedHitbox"
+        hitboxPart.Size = Vector3.new(2, 2, biteDistance) -- Size of the bite hitbox (length of the bite)
+        hitboxPart.Anchored = false
+        hitboxPart.CanCollide = true
+        hitboxPart.Transparency = 1  -- Make it invisible
+        hitboxPart.Parent = character
+    end
+
+    -- Position the hitbox in front of the character (in the direction of the bite)
+    local direction = humanoidRootPart.CFrame.LookVector -- Direction character is facing
+    hitboxPart.Position = humanoidRootPart.Position + direction * biteDistance / 2  -- Place it in front of the character
+
+    -- Resize the hitbox based on scaleFactor (enlarging it during the bite)
+    hitboxPart.Size = hitboxPart.Size * scaleFactor
+
+    -- Wait for the duration of the bite action (assuming bite lasts a set time)
+    wait(duration)
+
+    -- After the duration, remove the hitbox or reset its size
+    hitboxPart:Destroy()  -- Remove the hitbox after the bite finishes
+end
+
+-- Detecting Left-Click to trigger the bite
+userInputService.InputBegan:Connect(function(input, gameProcessed)
+    -- Ensure that it's the left mouse button and not already processed (e.g., UI input)
+    if gameProcessed then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then  -- MouseButton1 is Left-Click
+        -- When left-click is detected, extend the hitbox for the bite
+        extendHitboxForBite(2, 10, 0.5)  -- Double the size, 10 studs long, last for 0.5 seconds
+    end
+end)
+
+-- Toggle Button Functionality
+toggleButton.MouseButton1Click:Connect(function()
+    -- Toggle the state of the hitbox extender
+    hitboxEnabled = not hitboxEnabled
+
+    if hitboxEnabled then
+        toggleButton.Text = "Disable Hitbox Extension"
+        print("Hitbox Extension Enabled")
+    else
+        toggleButton.Text = "Enable Hitbox Extension"
+        print("Hitbox Extension Disabled")
+    end
+end)
